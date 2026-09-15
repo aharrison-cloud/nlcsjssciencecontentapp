@@ -6,8 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Nunito+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#0F1F35;--ink2:#4a4a6a;--ink3:#8888aa;--paper:#F5F8F5;--surface:#fff;--border:#dde2f0;--border2:#bec5e0;
---bio:#166534;--bio-bg:#dcfce7;--chem:#1e40af;--chem-bg:#dbeafe;--phys:#92400e;--phys-bg:#fef3c7;--ws:#5b21b6;--ws-bg:#ede9fe;
---a:#10B981;--b:#3B82F6;--c:#7C3AED;--r:12px}
+--bio:#166534;--bio-bg:#dcfce7;--chem:#1e40af;--chem-bg:#dbeafe;--phys:#92400e;--phys-bg:#fef3c7;--ws:#5b21b6;--ws-bg:#ede9fe;--r:12px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Nunito Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh}
 .screen{display:none;min-height:100vh;flex-direction:column}.screen.active{display:flex}
@@ -32,12 +31,14 @@ input:focus,select:focus{outline:none;border-color:var(--ink)}
 .track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#1a1a4e,#0f3460);width:0;transition:width .4s}
 .count{font-size:11px;font-family:monospace;color:var(--ink3)}
 .chip{font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px}
-.stop{padding:5px 12px;border:1.5px solid #fca5a5;color:#991b1b;background:transparent;border-radius:20px;font-size:11px;font-weight:700;font-family:'Nunito';cursor:pointer}
-.stop.hidden{display:none}.stoplock{padding:5px 12px;border:1.5px solid var(--border);color:var(--ink3);border-radius:20px;font-size:11px;background:var(--paper)}
+.save{font-size:10px;color:var(--ink3);font-family:monospace;white-space:nowrap}
+.save b{color:#166534}
+.stop{padding:5px 12px;border:1.5px solid #bec5e0;color:var(--ink2);background:var(--surface);border-radius:20px;font-size:11px;font-weight:700;font-family:'Nunito';cursor:pointer}
+.stop:disabled{opacity:.4;cursor:default}
 .wrap{flex:1;padding:1.2rem 1.1rem;max-width:660px;margin:0 auto;width:100%}
 .tag{display:inline-flex;gap:5px;align-items:center;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:.5rem}
 .qtext{font-family:'Nunito';font-size:17px;font-weight:700;line-height:1.5;margin:.4rem 0 1rem}
-.ctx{background:var(--surface);border:1.5px solid var(--border2);border-left:4px solid var(--b);border-radius:var(--r);padding:10px 14px;margin-bottom:1rem;font-size:13px;color:var(--ink2);line-height:1.6}
+.ctx{background:var(--surface);border:1.5px solid var(--border2);border-left:4px solid #3B82F6;border-radius:var(--r);padding:10px 14px;margin-bottom:1rem;font-size:13px;color:var(--ink2);line-height:1.6}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{display:flex;gap:11px;align-items:center;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--r);background:var(--surface);cursor:pointer;font-size:14px;text-align:left;font-family:'Nunito Sans'}
 .opt:hover:not(.lock){border-color:var(--border2);background:var(--paper)}.opt.lock{cursor:default}
@@ -54,8 +55,6 @@ input:focus,select:focus{outline:none;border-color:var(--ink)}
 .res .big{font-family:'Nunito';font-size:48px;font-weight:800}.res .g{display:inline-block;padding:5px 20px;border-radius:30px;background:#dbeafe;color:#1e40af;font-weight:800;font-family:'Nunito';margin-bottom:.7rem}
 .res .thetas{display:flex;justify-content:center;gap:18px;margin-top:.9rem;font-size:12px;opacity:.7;font-family:monospace}
 .rbody{padding:1.2rem;max-width:640px;margin:0 auto;width:100%}
-.dchip{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
-.db-bio{background:var(--bio-bg);color:var(--bio)}.db-chem{background:var(--chem-bg);color:var(--chem)}.db-phys{background:var(--phys-bg);color:var(--phys)}.db-ws{background:var(--ws-bg);color:var(--ws)}
 .note{font-size:11px;color:var(--ink3);text-align:center;margin-top:.8rem;line-height:1.5}
 </style></head>
 <body>
@@ -64,7 +63,6 @@ input:focus,select:focus{outline:none;border-color:var(--ink)}
 <div id="s-login" class="screen active">
   <div class="card">
     <div class="logo"><div class="hex">MIE</div><div><b>Curiosity Drive</b><span>Science Practice · NLCS Jeju</span></div></div>
-
     <div id="step1">
       <h1>Sign in</h1><p class="sub">Enter your student number and PIN from your login card.</p>
       <div class="err" id="err1"></div>
@@ -72,12 +70,11 @@ input:focus,select:focus{outline:none;border-color:var(--ink)}
       <div class="field"><label>PIN</label><input id="in-pin" inputmode="numeric" type="password" maxlength="4" placeholder="4 digits" autocomplete="off"></div>
       <button class="btn" id="btn-login" onclick="doLogin()">Continue</button>
     </div>
-
     <div id="step2" style="display:none">
       <h1>Ready?</h1>
       <div class="confirm"><b id="who-name"></b><br><span id="who-meta"></span></div>
       <div class="field"><label>Which unit are you working on?</label><select id="in-unit"></select></div>
-      <p class="note" style="text-align:left;margin:.2rem 0 .6rem">Most questions come from this unit, with a few from earlier units to keep your knowledge sharp and a few from later units to stretch you.</p>
+      <p class="note" style="text-align:left;margin:.2rem 0 .6rem">Most questions come from this unit, with a few from earlier units to keep your knowledge sharp and a few from later units to stretch you. You can finish whenever you like — your answers are saved as you go.</p>
       <button class="btn" onclick="startQuiz()">Start practising 🚀</button>
       <button class="btn" style="background:var(--paper);color:var(--ink2);margin-top:.4rem" onclick="backToLogin()">← Not me</button>
     </div>
@@ -91,8 +88,8 @@ input:focus,select:focus{outline:none;border-color:var(--ink)}
     <div class="track"><div class="fill" id="fill"></div></div>
     <div class="count" id="h-count">Q1</div>
     <span class="chip" id="h-diff" style="background:#fef3c7;color:#92400e">At level</span>
-    <span class="stoplock" id="lock">🔒 <span id="floor">0</span>/20</span>
-    <button class="stop hidden" id="stop" onclick="finish()">Finish</button>
+    <span class="save" id="savestate"></span>
+    <button class="stop" id="stop" onclick="finish()" disabled>Finish</button>
   </div>
   <div class="wrap" id="wrap"></div>
 </div>
@@ -107,21 +104,22 @@ input:focus,select:focus{outline:none;border-color:var(--ink)}
     <div class="thetas"><span>content θ <b id="r-ct"></b></span><span>enquiry θ <b id="r-et"></b></span></div>
   </div>
   <div class="rbody">
-    <div class="note" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:.8rem;color:#14532d">✅ Your answers were saved and sent to your teacher's marksheet.</div>
+    <div class="note" id="savefinal" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:.8rem;color:#14532d">✅ Your answers were saved to your progress and your teacher's marksheet.</div>
     <div id="r-review" style="margin-top:1rem"></div>
     <button class="btn" style="max-width:300px;margin:1.2rem auto 0" onclick="location.reload()">↺ Practise again</button>
   </div>
 </div>
 
 <script>
-// ============ CONFIG: paste your Apps Script /exec URL ============
+// ============ CONFIG: your deployed Apps Script /exec URL ============
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzmZVfVtTwawAn09zexs8dXnkRvknl3TooYpxq4BDT0JEByRbpnv6cLbbPaem2hMu1giQ/exec';
-const MIN_Q = 20;
+const MIN_Q = 1;               // finish allowed after this many answers (was 20)
 const UNITS = {
   5:[['U1','U1 · What is Science?'],['U2','U2 · Properties of Materials'],['U3','U3 · Earth & Space'],['U4','U4 · Adaptations & Reproduction'],['U5','U5 · Forces'],['U6','U6 · Life Cycles']],
   6:[['U1','U1 · Science & Taxonomy'],['U2','U2 · Inheritance & Evolution'],['U3','U3 · Electricity'],['U4','U4 · Circulatory System'],['U5','U5 · Light']]
 };
 let S = {};
+let pending = 0;               // in-flight/unsaved answer count
 
 async function api(params){
   const r = await fetch(ENDPOINT + '?' + new URLSearchParams(params).toString());
@@ -142,7 +140,8 @@ async function doLogin(){
     const msg={bad_pin:'That PIN does not match. Try again.',not_found:'No student found with that number.',inactive:'This account is not active.',network:'Cannot reach the server. Check your connection.'}[res.reason]||'Sign in failed.';
     err.textContent=msg;err.classList.add('show');return;
   }
-  S={id:res.id,name:res.name,cls:res.cls,year:res.year,contentTheta:res.contentTheta||0,enquiryTheta:res.enquiryTheta||0};
+  S={id:res.id,name:res.name,cls:res.cls,year:res.year,schoolCode:res.schoolCode||'',
+     contentTheta:res.contentTheta||0,enquiryTheta:res.enquiryTheta||0};
   document.getElementById('who-name').textContent=res.name;
   document.getElementById('who-meta').textContent='Class '+res.cls+' · Year '+res.year;
   const sel=document.getElementById('in-unit');sel.innerHTML='';
@@ -154,24 +153,37 @@ function backToLogin(){document.getElementById('step2').style.display='none';doc
 // ---- QUIZ ----
 function startQuiz(){
   S.unit=document.getElementById('in-unit').value;
-  S.qs=[];S.qNum=0;S.seen=[];S.streak=0;
+  S.qs=[];S.qNum=0;S.seen=[];S.next=null;pending=0;
   document.getElementById('h-name').textContent=S.name;
   document.getElementById('h-meta').textContent=S.cls+' · Year '+S.year+' · '+S.unit;
-  updateFloor(0);show('quiz');loadQ();
+  updateFinish();show('quiz');loadQ();
 }
-function updateFloor(n){
-  const lock=document.getElementById('lock'),stop=document.getElementById('stop');
-  if(n>=MIN_Q){lock.style.display='none';stop.classList.remove('hidden');}
-  else{document.getElementById('floor').textContent=n;lock.style.display='';stop.classList.add('hidden');}
+function updateFinish(){
+  document.getElementById('stop').disabled = (S.qs.length < MIN_Q);
+}
+function updateSaveState(){
+  const el=document.getElementById('savestate');
+  el.innerHTML = pending>0 ? ('saving '+pending+'…') : '<b>✓ saved</b>';
 }
 function loading(m){document.getElementById('wrap').innerHTML='<div class="load"><div class="spin"></div><span>'+m+'</span></div>';}
+
+// fetch a question object (used for both current and prefetch)
+async function fetchQuestion(){
+  try{
+    return await api({action:'getQuestion',year:S.year,unit:S.unit,theta:S.contentTheta.toFixed(2),
+      name:S.name,schoolCode:S.schoolCode,seenIds:S.seen.join(',')});
+  }catch(e){ return {error:'network'}; }
+}
+// prefetch the next question in the background so "Next" is instant
+function prefetchNext(){ fetchQuestion().then(q=>{ if(q && !q.error) S.next=q; }); }
+
 async function loadQ(){
-  loading('Finding your next question…');
-  let q; try{ q=await api({action:'getQuestion',year:S.year,unit:S.unit,theta:S.contentTheta.toFixed(2),name:S.name,seenIds:S.seen.join(',')}); }
-  catch(e){ q={error:'network'}; }
+  let q = S.next; S.next=null;
+  if(!q){ loading('Finding your next question…'); q = await fetchQuestion(); }
   if(!q||q.error){document.getElementById('wrap').innerHTML='<div class="load">Could not load a question. <button class="next" onclick="loadQ()">Retry</button></div>';return;}
   S.cur=q;S.qNum++;S.qStart=Date.now();if(q.id)S.seen.push(q.id);
   render(q);
+  prefetchNext();                 // warm up the following question
 }
 function render(q){
   const dcls={Biology:'db-bio',Chemistry:'db-chem',Physics:'db-phys','Working Scientifically':'db-ws'}[q.d]||'db-bio';
@@ -179,6 +191,7 @@ function render(q){
   document.getElementById('h-count').textContent='Q'+S.qNum;
   document.getElementById('fill').style.width=Math.min(95,S.qNum*4)+'%';
   document.getElementById('h-diff').textContent=dl;
+  updateSaveState();
   const streamNote=q.stream==='previous'?' 🔁 review':q.stream==='future'?' 🚀 stretch':'';
   const L=['A','B','C','D'];
   document.getElementById('wrap').innerHTML=
@@ -189,35 +202,50 @@ function render(q){
     '<div class="fb" id="fb"></div>'+
     '<div class="nav"><button class="next" id="next" disabled>Choose an answer</button></div>';
 }
-async function pick(i){
+function pick(i){
   const q=S.cur;if(!q||S.answered)return;S.answered=true;
-  const correct=(i===q.a),elapsed=Date.now()-S.qStart;
+  const correct=(i===q.a);
   document.querySelectorAll('.opt').forEach((b,idx)=>{b.classList.add('lock');if(idx===q.a)b.classList.add('right');else if(idx===i)b.classList.add('wrong');});
   const fb=document.getElementById('fb');fb.className='fb show '+(correct?'ok':'no');
   fb.innerHTML=(correct?'✓ Correct! ':'✗ Not quite — ')+q.e;
-  // update the correct strand's theta from the server
-  const before=(q.strand==='Enquiry')?S.enquiryTheta:S.contentTheta;
   S.qs.push({q,correct});
-  updateFloor(S.qs.length);
-  const nx=document.getElementById('next');nx.disabled=false;nx.textContent='Next →';nx.onclick=()=>{S.answered=false;loadQ();};
-  try{
-    const r=await api({action:'logResponse',year:S.year,name:S.name,cls:S.cls,questionId:q.id,
-      wasCorrect:correct?'1':'0',thetaBefore:before.toFixed(2)});
-    if(r&&typeof r.thetaAfter==='number'){ if(q.strand==='Enquiry')S.enquiryTheta=r.thetaAfter; else S.contentTheta=r.thetaAfter; }
-  }catch(e){}
+  updateFinish();
+  // log in the background — do NOT block the Next button (speed)
+  logAnswer(q, correct);
+  const nx=document.getElementById('next');nx.disabled=false;nx.textContent='Next →';
+  nx.onclick=()=>{S.answered=false;loadQ();};
 }
-function finish(){ if(S.qs.length<MIN_Q){alert('Please answer at least '+MIN_Q+' questions first.');return;} results(); }
+
+// non-blocking, retried log; updates the correct strand's theta when the server replies
+function logAnswer(q, correct, attempt){
+  attempt = attempt||0;
+  pending++; updateSaveState();
+  const before=(q.strand==='Enquiry')?S.enquiryTheta:S.contentTheta;
+  api({action:'logResponse',year:S.year,id:S.id,name:S.name,cls:S.cls,schoolCode:S.schoolCode,
+       questionId:q.id,wasCorrect:correct?'1':'0',thetaBefore:before.toFixed(2)})
+    .then(r=>{
+      if(r&&typeof r.thetaAfter==='number'){ if(q.strand==='Enquiry')S.enquiryTheta=r.thetaAfter; else S.contentTheta=r.thetaAfter; }
+      pending--; updateSaveState();
+    })
+    .catch(()=>{
+      if(attempt<3){ setTimeout(()=>{pending--;logAnswer(q,correct,attempt+1);},1500); }
+      else { pending--; updateSaveState(); }   // give up quietly after retries
+    });
+}
+
+function finish(){ if(S.qs.length<MIN_Q) return; results(); }
 
 // ---- RESULTS ----
 function results(){
   show('res');
-  const right=S.qs.filter(e=>e.correct).length,total=S.qs.length,pct=Math.round(right/total*100);
-  const g=pct>=81?['Exceeding']:pct>=70?['Expected+']:pct>=60?['Expected']:pct>=50?['Expected−']:['Emerging'];
+  const right=S.qs.filter(e=>e.correct).length,total=S.qs.length,pct=total?Math.round(right/total*100):0;
+  const g=pct>=81?'Exceeding':pct>=70?'Expected+':pct>=60?'Expected':pct>=50?'Expected−':'Emerging';
   document.getElementById('r-name').textContent=S.name+' · '+S.cls+' · '+S.unit;
-  document.getElementById('r-grade').textContent=g[0];
+  document.getElementById('r-grade').textContent=g;
   document.getElementById('r-score').textContent=right+'/'+total;
   document.getElementById('r-ct').textContent=S.contentTheta.toFixed(2);
   document.getElementById('r-et').textContent=S.enquiryTheta.toFixed(2);
+  if(pending>0) document.getElementById('savefinal').innerHTML='⏳ Saving your last '+pending+' answer(s)… keep this page open a moment.';
   const missed=S.qs.filter(e=>!e.correct);
   document.getElementById('r-review').innerHTML= missed.length? '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ink3);margin-bottom:.5rem">Review ('+missed.length+')</div>'+
     missed.map(e=>'<div style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:.7rem .9rem;margin-bottom:7px;font-size:12px"><div style="color:var(--ink2);margin-bottom:.2rem">'+e.q.q+'</div><div style="color:#16a34a;font-weight:600">✓ '+e.q.o[e.q.a]+'</div></div>').join(''):'<div class="note">Nothing to review — every answer correct! 🌟</div>';
