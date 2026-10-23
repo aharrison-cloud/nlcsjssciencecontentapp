@@ -91,7 +91,7 @@ input:focus,select:focus{outline:none;border-color:var(--ink)}
     <div class="track"><div class="fill" id="fill"></div></div>
     <div class="count" id="h-count">Q1</div>
     <span class="chip" id="h-diff" style="background:#fef3c7;color:#92400e">At level</span>
-    <span class="stoplock" id="lock">🔒 <span id="floor">0</span>/20</span>
+    <span class="stoplock" id="lock"><span id="floor">0</span> answered</span>
     <button class="stop hidden" id="stop" onclick="finish()">Finish</button>
   </div>
   <div class="wrap" id="wrap"></div>
@@ -160,14 +160,14 @@ function startQuiz(){
   updateFloor(0);show('quiz');loadQ();
 }
 function updateFloor(n){
-  const lock=document.getElementById('lock'),stop=document.getElementById('stop');
-  if(n>=MIN_Q){lock.style.display='none';stop.classList.remove('hidden');}
-  else{document.getElementById('floor').textContent=n;lock.style.display='';stop.classList.add('hidden');}
+  document.getElementById('floor').textContent=n;          // neutral tally, not a target
+  document.getElementById('lock').style.display='';
+  document.getElementById('stop').classList.remove('hidden'); // Finish available from the start
 }
 function loading(m){document.getElementById('wrap').innerHTML='<div class="load"><div class="spin"></div><span>'+m+'</span></div>';}
 async function loadQ(){
   loading('Finding your next question…');
-  const nextStrand=(S.eCount<=S.cCount)?'Enquiry':'Content';   // interleave both strands every session
+  const nextStrand=(S.eCount<=S.cCount)?'Enquiry':'Content';   // interleave both strands ~50/50
   const aimTheta=(nextStrand==='Enquiry')?S.enquiryTheta:S.contentTheta;
   let q; try{ q=await api({action:'getQuestion',year:S.year,unit:S.unit,strand:nextStrand,theta:aimTheta.toFixed(2),name:S.name,schoolCode:S.schoolCode,seenIds:S.seen.join(',')}); }
   catch(e){ q={error:'network'}; }
@@ -209,7 +209,7 @@ async function pick(i){
     if(r&&typeof r.thetaAfter==='number'){ if(q.strand==='Enquiry')S.enquiryTheta=r.thetaAfter; else S.contentTheta=r.thetaAfter; }
   }catch(e){}
 }
-function finish(){ if(S.qs.length<MIN_Q){alert('Please answer at least '+MIN_Q+' questions first.');return;} results(); }
+function finish(){ if(!S.qs||!S.qs.length){alert('Answer at least one question first.');return;} results(); }
 
 // ---- RESULTS ----
 function results(){
@@ -217,10 +217,9 @@ function results(){
   const right=S.qs.filter(e=>e.correct).length,total=S.qs.length,pct=Math.round(right/total*100);
   const g=pct>=81?['Exceeding']:pct>=70?['Expected+']:pct>=60?['Expected']:pct>=50?['Expected−']:['Emerging'];
   document.getElementById('r-name').textContent=S.name+' · '+S.cls+' · '+S.unit;
-  document.getElementById('r-grade').textContent=g[0];
-  document.getElementById('r-score').textContent=right+'/'+total;
-  document.getElementById('r-ct').textContent=S.contentTheta.toFixed(2);
-  document.getElementById('r-et').textContent=S.enquiryTheta.toFixed(2);
+  document.getElementById('r-grade').style.display='none';            // no attainment shown to pupils
+  document.getElementById('r-score').textContent=total+' answered';   // neutral count, not a score
+  var _th=document.querySelector('.thetas'); if(_th) _th.style.display='none';
   const missed=S.qs.filter(e=>!e.correct);
   document.getElementById('r-review').innerHTML= missed.length? '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ink3);margin-bottom:.5rem">Review ('+missed.length+')</div>'+
     missed.map(e=>'<div style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:.7rem .9rem;margin-bottom:7px;font-size:12px"><div style="color:var(--ink2);margin-bottom:.2rem">'+e.q.q+'</div><div style="color:#16a34a;font-weight:600">✓ '+e.q.o[e.q.a]+'</div></div>').join(''):'<div class="note">Nothing to review — every answer correct! 🌟</div>';
