@@ -185,7 +185,7 @@ function render(q){
   const L=['A','B','C','D'];
   document.getElementById('wrap').innerHTML=
     '<span class="tag '+dcls+'">'+q.d+' · '+q.topic+streamNote+'</span>'+
-    (q.context?'<div class="ctx"><b>Read first:</b> '+q.context+'</div>':'')+
+    (q.context?'<div class="ctx">'+(/^\s*<img/i.test(q.context)?'':'<b>Read first:</b> ')+q.context+'</div>':'')+
     '<div class="qtext">'+q.q+'</div>'+
     '<div class="opts" id="opts">'+q.o.map((o,i)=>'<button class="opt" onclick="pick('+i+')"><span class="let">'+L[i]+'</span><span>'+o+'</span></button>').join('')+'</div>'+
     '<div class="fb" id="fb"></div>'+
