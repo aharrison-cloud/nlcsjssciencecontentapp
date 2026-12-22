@@ -154,15 +154,27 @@ function nextStrand(){
 }
 // Choose the unit: the current unit for the bulk, teacher-chosen units for the rest.
 // A unit that twice returns the wrong strand is skipped for that strand this session.
+function okFor(u,strand){return (S.noStrand[u+'|'+strand]||0)<2;}
 function nextUnit(strand){
-  const P=S.plan, ok=u=>(S.noStrand[u+'|'+strand]||0)<2;
+  const P=S.plan;
+  if(okFor(P.current,strand)) return P.current;
+  const any=P.also.filter(u=>okFor(u,strand)); return any.length?any[0]:P.current;
+}
+// Decide this question's unit and strand together. Review units take turns, and a
+// review unit with no questions in the wanted strand gives the other strand instead
+// (the 50/50 balance catches up on the next question).
+function nextPick(){
+  const P=S.plan; let strand=nextStrand();
   const wantOther = P.share>0 && S.otherCount < (S.qNum+1)*P.share;
   if(wantOther){
-    const pool=P.also.filter(ok);
-    if(pool.length){ pool.sort((a,b)=>(S.byUnit[a]||0)-(S.byUnit[b]||0)); return pool[0]; }
+    const pool=P.also.slice().sort((a,b)=>(S.byUnit[a]||0)-(S.byUnit[b]||0));
+    for(const u of pool){
+      if(okFor(u,strand)) return {unit:u,strand};
+      const alt=strand==='Content'?'Enquiry':'Content';
+      if(okFor(u,alt)) return {unit:u,strand:alt};
+    }
   }
-  if(ok(P.current)) return P.current;
-  const any=P.also.filter(ok); return any.length?any[0]:P.current;
+  return {unit:nextUnit(strand),strand};
 }
 
 async function api(params){
@@ -212,11 +224,11 @@ function updateFloor(n){
 function loading(m){document.getElementById('wrap').innerHTML='<div class="load"><div class="spin"></div><span>'+m+'</span></div>';}
 async function loadQ(){
   loading('Finding your next question…');
-  const strand=nextStrand();
+  const pick=nextPick(), strand=pick.strand;
   const aimTheta=(strand==='Enquiry')?S.enquiryTheta:S.contentTheta;
   const ask=u=>api({action:'getQuestion',year:S.year,unit:u,strand,theta:aimTheta.toFixed(2),name:S.name,schoolCode:S.schoolCode,seenIds:S.seen.join(',')});
   const same=q=>q&&!q.error&&String(q.strand||'').toLowerCase()===strand.toLowerCase();
-  let unit=nextUnit(strand), q;
+  let unit=pick.unit, q;
   try{
     q=await ask(unit);
     // The server sometimes answers a content request with an enquiry question (e.g. Unit 1 has none).
