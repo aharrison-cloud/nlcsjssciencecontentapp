@@ -76,8 +76,8 @@ input:focus,select:focus{outline:none;border-color:var(--ink)}
     <div id="step2" style="display:none">
       <h1>Ready?</h1>
       <div class="confirm"><b id="who-name"></b><br><span id="who-meta"></span></div>
-      <div class="field"><label>Which unit are you working on?</label><select id="in-unit"></select></div>
-      <p class="note" style="text-align:left;margin:.2rem 0 .6rem">Most questions come from this unit, with a few from earlier units to keep your knowledge sharp and a few from later units to stretch you.</p>
+      <div class="confirm" style="margin-top:.6rem"><span>Today you're practising</span><br><b id="who-unit"></b></div>
+      <p class="note" style="text-align:left;margin:.2rem 0 .6rem">Your teacher has set the unit. Most questions come from it, with some from other units to keep your knowledge sharp.</p>
       <button class="btn" onclick="startQuiz()">Start practising 🚀</button>
       <button class="btn" style="background:var(--paper);color:var(--ink2);margin-top:.4rem" onclick="backToLogin()">← Not me</button>
     </div>
@@ -121,7 +121,61 @@ const UNITS = {
   5:[['U1','U1 · What is Science?'],['U2','U2 · Properties of Materials'],['U3','U3 · Earth & Space'],['U4','U4 · Adaptations & Reproduction'],['U5','U5 · Forces'],['U6','U6 · Life Cycles']],
   6:[['U1','U1 · Science & Taxonomy'],['U2','U2 · Inheritance & Evolution'],['U3','U3 · Electricity'],['U4','U4 · Circulatory System'],['U5','U5 · Light']]
 };
+
+// ============ TEACHER SETTINGS: which units pupils practise ============
+// Pupils no longer choose a unit. Change these lines when the class moves on.
+//   current     : the unit being taught now. Most questions come from it.
+//   alsoInclude : other units mixed in for consolidation (earlier units) or stretch (later units).
+//   otherShare  : share of questions drawn from alsoInclude (0.25 = about 1 in 4).
+//   byClass     : optional override for one class, e.g. '5B': {current:'U2', alsoInclude:['U1']}
+const PRACTICE = {
+  5: { current:'U3', alsoInclude:['U1','U2'], otherShare:0.25, byClass:{} },
+  6: { current:'U3', alsoInclude:['U1','U2'], otherShare:0.25, byClass:{} }
+};
+const CONTENT_SHARE = 0.5;   // aim for half content, half enquiry questions
+// Units with no content questions in the bank (Y5 Unit 1 is all working scientifically).
+const ENQUIRY_ONLY = {5:['U1'], 6:[]};
 let S = {};
+
+function unitLabel(year,u){const f=(UNITS[year]||[]).find(x=>x[0]===u);return f?f[1]:u;}
+function planFor(year,cls){
+  const base=PRACTICE[year]||{current:(UNITS[year]||[['U1']])[0][0],alsoInclude:[],otherShare:0};
+  const o=(base.byClass||{})[cls]||{};
+  const valid=(UNITS[year]||[]).map(x=>x[0]);
+  let current=o.current||base.current; if(!valid.includes(current)) current=valid[0];
+  const also=(o.alsoInclude||base.alsoInclude||[]).filter(u=>valid.includes(u)&&u!==current);
+  const share=(typeof o.otherShare==='number')?o.otherShare:(base.otherShare||0);
+  return {current,also,share:also.length?share:0};
+}
+// Choose the strand: keep content and enquiry close to CONTENT_SHARE.
+function nextStrand(){
+  const done=S.cCount+S.eCount;
+  return (S.cCount < (done+1)*CONTENT_SHARE) ? 'Content' : 'Enquiry';
+}
+// Choose the unit: the current unit for the bulk, teacher-chosen units for the rest.
+// A unit that twice returns the wrong strand is skipped for that strand this session.
+function okFor(u,strand){return (S.noStrand[u+'|'+strand]||0)<2;}
+function nextUnit(strand){
+  const P=S.plan;
+  if(okFor(P.current,strand)) return P.current;
+  const any=P.also.filter(u=>okFor(u,strand)); return any.length?any[0]:P.current;
+}
+// Decide this question's unit and strand together. Review units take turns, and a
+// review unit with no questions in the wanted strand gives the other strand instead
+// (the 50/50 balance catches up on the next question).
+function nextPick(){
+  const P=S.plan; let strand=nextStrand();
+  const wantOther = P.share>0 && S.otherCount < (S.qNum+1)*P.share;
+  if(wantOther){
+    const pool=P.also.slice().sort((a,b)=>(S.byUnit[a]||0)-(S.byUnit[b]||0));
+    for(const u of pool){
+      if(okFor(u,strand)) return {unit:u,strand};
+      const alt=strand==='Content'?'Enquiry':'Content';
+      if(okFor(u,alt)) return {unit:u,strand:alt};
+    }
+  }
+  return {unit:nextUnit(strand),strand};
+}
 
 async function api(params){
   const r = await fetch(ENDPOINT + '?' + new URLSearchParams(params).toString());
@@ -145,18 +199,21 @@ async function doLogin(){
   S={id:res.id,name:res.name,cls:res.cls,year:res.year,schoolCode:res.schoolCode||'',contentTheta:res.contentTheta||0,enquiryTheta:res.enquiryTheta||0};
   document.getElementById('who-name').textContent=res.name;
   document.getElementById('who-meta').textContent='Class '+res.cls+' · Year '+res.year;
-  const sel=document.getElementById('in-unit');sel.innerHTML='';
-  UNITS[res.year].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o);});
+  S.plan=planFor(res.year,res.cls);
+  document.getElementById('who-unit').textContent=unitLabel(res.year,S.plan.current);
   document.getElementById('step1').style.display='none';document.getElementById('step2').style.display='';
 }
 function backToLogin(){document.getElementById('step2').style.display='none';document.getElementById('step1').style.display='';document.getElementById('in-pin').value='';}
 
 // ---- QUIZ ----
 function startQuiz(){
-  S.unit=document.getElementById('in-unit').value;
+  S.plan=S.plan||planFor(S.year,S.cls);
+  S.unit=S.plan.current;
   S.qs=[];S.qNum=0;S.seen=[];S.streak=0;S.cCount=0;S.eCount=0;
+  S.otherCount=0;S.byUnit={};S.noStrand={};
+  (ENQUIRY_ONLY[S.year]||[]).forEach(u=>S.noStrand[u+'|Content']=2);
   document.getElementById('h-name').textContent=S.name;
-  document.getElementById('h-meta').textContent=S.cls+' · Year '+S.year+' · '+S.unit;
+  document.getElementById('h-meta').textContent=S.cls+' · Year '+S.year+' · '+unitLabel(S.year,S.unit);
   updateFloor(0);show('quiz');loadQ();
 }
 function updateFloor(n){
@@ -167,11 +224,25 @@ function updateFloor(n){
 function loading(m){document.getElementById('wrap').innerHTML='<div class="load"><div class="spin"></div><span>'+m+'</span></div>';}
 async function loadQ(){
   loading('Finding your next question…');
-  const nextStrand=(S.eCount<=S.cCount)?'Enquiry':'Content';   // interleave both strands ~50/50
-  const aimTheta=(nextStrand==='Enquiry')?S.enquiryTheta:S.contentTheta;
-  let q; try{ q=await api({action:'getQuestion',year:S.year,unit:S.unit,strand:nextStrand,theta:aimTheta.toFixed(2),name:S.name,schoolCode:S.schoolCode,seenIds:S.seen.join(',')}); }
-  catch(e){ q={error:'network'}; }
+  const pick=nextPick(), strand=pick.strand;
+  const aimTheta=(strand==='Enquiry')?S.enquiryTheta:S.contentTheta;
+  const ask=u=>api({action:'getQuestion',year:S.year,unit:u,strand,theta:aimTheta.toFixed(2),name:S.name,schoolCode:S.schoolCode,seenIds:S.seen.join(',')});
+  const same=q=>q&&!q.error&&String(q.strand||'').toLowerCase()===strand.toLowerCase();
+  let unit=pick.unit, q;
+  try{
+    q=await ask(unit);
+    // The server sometimes answers a content request with an enquiry question (e.g. Unit 1 has none).
+    // Try again so the strand mix stays balanced; remember the unit so we don't keep asking it.
+    for(let tries=0; q&&!q.error&&!same(q)&&tries<2; tries++){
+      S.noStrand[unit+'|'+strand]=(S.noStrand[unit+'|'+strand]||0)+1;
+      unit=nextUnit(strand);
+      const again=await ask(unit);
+      if(again&&!again.error) q=again;
+    }
+  }catch(e){ q={error:'network'}; }
   if(!q||q.error){document.getElementById('wrap').innerHTML='<div class="load">Could not load a question. <button class="next" onclick="loadQ()">Retry</button></div>';return;}
+  if(unit!==S.plan.current) S.otherCount++;
+  S.byUnit[unit]=(S.byUnit[unit]||0)+1;
   S.cur=q;S.qNum++;S.qStart=Date.now();if(q.id)S.seen.push(q.id);
   render(q);
 }
@@ -216,7 +287,7 @@ function results(){
   show('res');
   const right=S.qs.filter(e=>e.correct).length,total=S.qs.length,pct=Math.round(right/total*100);
   const g=pct>=81?['Exceeding']:pct>=70?['Expected+']:pct>=60?['Expected']:pct>=50?['Expected−']:['Emerging'];
-  document.getElementById('r-name').textContent=S.name+' · '+S.cls+' · '+S.unit;
+  document.getElementById('r-name').textContent=S.name+' · '+S.cls+' · '+unitLabel(S.year,S.unit);
   document.getElementById('r-grade').style.display='none';            // no attainment shown to pupils
   document.getElementById('r-score').textContent=total+' answered';   // neutral count, not a score
   var _th=document.querySelector('.thetas'); if(_th) _th.style.display='none';
